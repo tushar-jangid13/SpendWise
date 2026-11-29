@@ -13,7 +13,7 @@ Create a managed PostgreSQL database with your hosting provider and configure th
 - `DATABASE_URL`: the provider's PostgreSQL connection string
 - `PGSSL=true` for Supabase
 - `PGSSL_CA_CERT=certs/prod-ca-2021.crt` to verify Supabase's database certificate
-- `CORS_ORIGINS`: comma-separated list of the deployed frontend origins
+- `CORS_ORIGINS`: optional comma-separated list of additional frontend origins; the production Cloudflare and spendwise.com origins are allowed by default
 - `PORT`: set by most hosting providers automatically
 - `TRUST_PROXY=1` only when the backend sits behind one trusted reverse proxy
 

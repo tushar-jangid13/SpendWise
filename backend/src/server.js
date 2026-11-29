@@ -18,11 +18,16 @@ dotenv.config();
 const app = express();
 app.disable('x-powered-by');
 const PORT = process.env.PORT || 5001;
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+const defaultOrigins = process.env.NODE_ENV === 'production'
+  ? [
+      'https://spendwise.tusharjangid420420.workers.dev',
+      'https://spendwise.com',
+      'https://www.spendwise.com'
+    ]
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const configuredOrigins = (process.env.CORS_ORIGINS || '')
   .split(',').map(origin => origin.trim()).filter(Boolean);
-if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGINS) {
-  throw new Error('CORS_ORIGINS must list the deployed frontend origin in production.');
-}
+const allowedOrigins = [...new Set([...defaultOrigins, ...configuredOrigins])];
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 
 app.use(cors({ credentials: true, origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
