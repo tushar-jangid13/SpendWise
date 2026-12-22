@@ -139,7 +139,11 @@ router.post('/register', async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Registration request failed.');
+    console.error('Registration request failed:', {
+      name: err.name,
+      code: err.code,
+      message: err.message
+    });
     res.status(500).json({ success: false, message: 'Server error during registration. Please try again.' });
   }
 });

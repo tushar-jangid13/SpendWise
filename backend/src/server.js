@@ -18,17 +18,11 @@ dotenv.config();
 const app = express();
 app.disable('x-powered-by');
 const PORT = process.env.PORT || 5001;
-const defaultOrigins = process.env.NODE_ENV === 'production'
-  ? [
-      'https://spendwise.tusharjangid420420.workers.dev',
-      'https://spendwise.com',
-      'https://www.spendwise.com'
-    ]
-  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
-const configuredOrigins = (process.env.CORS_ORIGINS || '')
-  .split(',').map(origin => origin.trim()).filter(Boolean);
-const allowedOrigins = [...new Set([...defaultOrigins, ...configuredOrigins])];
-if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+function clientIp(req) {
+  return req.ip;
+}
 
 app.use(cors({ credentials: true, origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
 app.use((req, res, next) => {
@@ -43,7 +37,6 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
 app.use(express.json({ limit: '100kb' }));
@@ -52,7 +45,7 @@ app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 const authAttempts = new Map();
 function limitAuthAttempts(req, res, next) {
   const now = Date.now();
-  const key = `${req.ip}:${req.originalUrl.split('?')[0]}`;
+  const key = `${clientIp(req)}:${req.originalUrl.split('?')[0]}`;
   let attempt = authAttempts.get(key);
   if (!attempt || attempt.resetAt <= now) {
     attempt = { count: 0, resetAt: now + 15 * 60 * 1000 };
@@ -74,7 +67,7 @@ app.use('/api/auth/register', limitAuthAttempts);
 const apiAttempts = new Map();
 app.use('/api', (req, res, next) => {
   const now = Date.now();
-  const key = req.ip;
+  const key = clientIp(req);
   let item = apiAttempts.get(key);
   if (!item || item.resetAt <= now) { item = { count: 0, resetAt: now + 60_000 }; apiAttempts.set(key, item); }
   item.count += 1;

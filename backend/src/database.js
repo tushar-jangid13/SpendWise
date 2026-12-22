@@ -1,25 +1,12 @@
 import pg from 'pg';
 import dotenv from 'dotenv';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-
-const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: path.join(backendDir, '.env') });
+dotenv.config();
 
 const { Pool, types } = pg;
 types.setTypeParser(1082, value => value);
-const sslCaPath = process.env.PGSSL_CA_CERT
-  ? path.resolve(backendDir, process.env.PGSSL_CA_CERT)
-  : undefined;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.PGSSL === 'true'
-    ? {
-      ...(sslCaPath ? { ca: readFileSync(sslCaPath, 'utf8') } : {}),
-      rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false'
-    }
-    : undefined
+  connectionString: process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:55432/postgres',
+  ssl: false
 });
 
 const schemas = {
@@ -117,9 +104,6 @@ async function migrateJsonbPayloads() {
 }
 
 export async function initDatabase() {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required. Set it in backend/.env to connect to PostgreSQL.');
-  }
   await createTables();
   await migrateJsonbPayloads();
   for (const table of tableNames.slice(1)) {
