@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/auth.js';
 import expensesRoutes from './routes/expenses.js';
 import incomesRoutes from './routes/incomes.js';
@@ -19,6 +20,9 @@ const app = express();
 app.disable('x-powered-by');
 const PORT = process.env.PORT || 5001;
 const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+for (const url of [process.env.RENDER_EXTERNAL_URL, process.env.APP_ORIGIN]) {
+  if (url) allowedOrigins.push(new URL(url).origin);
+}
 
 function clientIp(req) {
   return req.ip;
@@ -98,6 +102,12 @@ app.use('/api/ocr', authenticate, ocrRoutes);
 app.use('/api/export', authenticate, exportRoutes);
 
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'API route not found.' }));
+
+if (process.env.NODE_ENV === 'production') {
+  const frontendDist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
+  app.use(express.static(frontendDist));
+  app.get('*', (req, res) => res.sendFile('index.html', { root: frontendDist }));
+}
 
 app.use((err, req, res, next) => {
   console.error('API request failed:', { method: req.method, path: req.path, status: err.status || 500 });

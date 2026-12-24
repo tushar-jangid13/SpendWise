@@ -4,9 +4,11 @@ dotenv.config();
 
 const { Pool, types } = pg;
 types.setTypeParser(1082, value => value);
+if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is required in production.');
+}
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:55432/postgres',
-  ssl: false
+  connectionString: process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:55432/postgres'
 });
 
 const schemas = {
@@ -111,9 +113,13 @@ export async function initDatabase() {
   }
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_idx ON sessions (token_hash)');
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS users_email_idx ON users ((lower(email)))');
+  const roles = await pool.query("SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')");
   for (const table of tableNames) {
     await pool.query(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
-    await pool.query(`REVOKE ALL PRIVILEGES ON TABLE ${table} FROM PUBLIC, anon, authenticated`);
+    await pool.query(`REVOKE ALL PRIVILEGES ON TABLE ${table} FROM PUBLIC`);
+    for (const { rolname } of roles.rows) {
+      await pool.query(`REVOKE ALL PRIVILEGES ON TABLE ${table} FROM ${rolname}`);
+    }
   }
 }
 
